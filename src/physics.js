@@ -1,29 +1,42 @@
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
 export function createPhysics() {
-  let velocityY = 0;
-  const gravity = 9.8;
+  const gravity = -9.8;
+  const velocity = new THREE.Vector3();
   const groundHeight = 0;
+  let grounded = true;
 
-  function update(player, delta) {
-    velocityY -= gravity * delta;
-    player.position.y += velocityY * delta;
-
-    if (player.position.y < groundHeight) {
-      player.position.y = groundHeight;
-      velocityY = 0;
+  function applyGravity(delta) {
+    if (!grounded) {
+      velocity.y += gravity * delta;
     }
   }
 
-  function jump(power = 5) {
-    velocityY = power;
+  function update(player, delta) {
+    applyGravity(delta);
+
+    player.position.addScaledVector(velocity, delta);
+
+    if (player.position.y <= groundHeight) {
+      player.position.y = groundHeight;
+      velocity.y = 0;
+      grounded = true;
+    } else {
+      grounded = false;
+    }
   }
 
-  function getVelocityY() {
-    return velocityY;
+  function jump(force = 5) {
+    if (!grounded) return;
+    velocity.y = force;
+    grounded = false;
   }
 
   return {
+    velocity,
     update,
     jump,
-    getVelocityY
+    isGrounded: () => grounded
   };
 }
