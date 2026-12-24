@@ -1,0 +1,71 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #020403;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+canvas {
+  display: block;
+}
+
+#mobileControls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#joystick {
+  position: absolute;
+  left: 35px;
+  bottom: 40px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: #ffffff22;
+  border: 2px solid #ffffff55;
+  pointer-events: auto;
+}
+
+#stick {
+  position: absolute;
+  left: 40px;
+  top: 40px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ccccccaa;
+}
+
+#lookArea {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 65%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+#startScreen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  background: #020403;
+  z-index: 10;
+}
+
+#startScreen button {
+  padding: 16px 35px;
+  background: #28352b;
+  color: white;
+  border: 1px solid #71806e;
+  font-size: 20px;
+}
