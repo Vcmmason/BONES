@@ -5,67 +5,97 @@ export function setupMobileControls(camera) {
 
   let moveX = 0;
   let moveY = 0;
-  let touchingJoystick = false;
+  let joystickTouch = null;
   let lookTouch = null;
 
-  joystick.addEventListener("touchstart", (event) => {
-    touchingJoystick = true;
-    event.preventDefault();
-  });
+  let yaw = 0;
+  let pitch = 0;
 
-  joystick.addEventListener("touchmove", (event) => {
-    if (!touchingJoystick) return;
+  function resetJoystick() {
+    moveX = 0;
+    moveY = 0;
+    stick.style.transform = "translate(0, 0)";
+  }
+
+  joystick.addEventListener("touchstart", event => {
+    event.preventDefault();
+    joystickTouch = event.changedTouches[0].identifier;
+    updateJoystick(event);
+  }, { passive: false });
+
+  joystick.addEventListener("touchmove", event => {
+    event.preventDefault();
+    updateJoystick(event);
+  }, { passive: false });
+
+  function updateJoystick(event) {
+    if (joystickTouch === null) return;
+
+    const touch = [...event.touches].find(
+      t => t.identifier === joystickTouch
+    );
+
+    if (!touch) return;
 
     const rect = joystick.getBoundingClientRect();
-    const touch = event.touches[0];
 
     let x = touch.clientX - rect.left - rect.width / 2;
     let y = touch.clientY - rect.top - rect.height / 2;
 
-    const distance = Math.sqrt(x * x + y * y);
-    const maxDistance = 40;
+    const distance = Math.hypot(x, y);
+    const limit = 40;
 
-    if (distance > maxDistance) {
-      x = x / distance * maxDistance;
-      y = y / distance * maxDistance;
+    if (distance > limit) {
+      x *= limit / distance;
+      y *= limit / distance;
     }
 
-    moveX = x / maxDistance;
-    moveY = y / maxDistance;
+    moveX = x / limit;
+    moveY = y / limit;
 
     stick.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  joystick.addEventListener("touchend", event => {
+    for (const touch of event.changedTouches) {
+      if (touch.identifier === joystickTouch) {
+        joystickTouch = null;
+        resetJoystick();
+      }
+    }
+  });
+
+  lookArea.addEventListener("touchstart", event => {
     event.preventDefault();
-  });
+    lookTouch = event.changedTouches[0];
+  }, { passive: false });
 
-  joystick.addEventListener("touchend", () => {
-    touchingJoystick = false;
-    moveX = 0;
-    moveY = 0;
-    stick.style.transform = "translate(0, 0)";
-  });
+  lookArea.addEventListener("touchmove", event => {
+    event.preventDefault();
 
-  lookArea.addEventListener("touchstart", (event) => {
-    lookTouch = event.touches[0];
-  });
-
-  lookArea.addEventListener("touchmove", (event) => {
     if (!lookTouch) return;
 
-    const touch = event.touches[0];
-
-    camera.rotation.y -= (touch.clientX - lookTouch.clientX) * 0.004;
-    camera.rotation.x -= (touch.clientY - lookTouch.clientY) * 0.004;
-
-    camera.rotation.x = Math.max(
-      -1.4,
-      Math.min(1.4, camera.rotation.x)
+    const touch = [...event.touches].find(
+      t => t.identifier === lookTouch.identifier
     );
 
-    lookTouch = touch;
-  });
+    if (!touch) return;
 
-  lookArea.addEventListener("touchend", () => {
-    lookTouch = null;
+    yaw -= (touch.clientX - lookTouch.clientX) * 0.004;
+    pitch -= (touch.clientY - lookTouch.clientY) * 0.004;
+
+    pitch = Math.max(-1.35, Math.min(1.35, pitch));
+
+    camera.rotation.set(pitch, yaw, 0, "YXZ");
+    lookTouch = touch;
+  }, { passive: false });
+
+  lookArea.addEventListener("touchend", event => {
+    for (const touch of event.changedTouches) {
+      if (lookTouch && touch.identifier === lookTouch.identifier) {
+        lookTouch = null;
+      }
+    }
   });
 
   return {
