@@ -1,32 +1,28 @@
+
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 export function createCollisions() {
-  const obstacles = [];
+  const playerBox = new THREE.Box3();
+  const objectBox = new THREE.Box3();
 
-  function addObstacle(mesh) {
-    obstacles.push(mesh);
+  function checkCollision(player, object) {
+    playerBox.setFromObject(player);
+    objectBox.setFromObject(object);
+
+    return playerBox.intersectsBox(objectBox);
   }
 
-  function checkPlayer(player, radius = 0.4) {
-    const playerPosition = player.position;
-
-    for (const obstacle of obstacles) {
-      const box = new THREE.Box3().setFromObject(obstacle);
-
-      const closest = box.clampPoint(
-        playerPosition,
-        new THREE.Vector3()
-      );
-
-      const distance = closest.distanceTo(playerPosition);
-
-      if (distance < radius) {
-        return true;
-      }
+  function resolveGroundCollision(player, groundY = 0) {
+    if (player.position.y < groundY) {
+      player.position.y = groundY;
+      return true;
     }
 
     return false;
   }
 
-  return { addObstacle, checkPlayer };
+  return {
+    checkCollision,
+    resolveGroundCollision
+  };
 }
