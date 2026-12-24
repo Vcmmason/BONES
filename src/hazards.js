@@ -1,9 +1,16 @@
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
 export function createHazards() {
   const hazards = [];
 
-  function addHazard(position, radius, damageType = "fall") {
+  function addHazard(position, radius, damageType = 'fall') {
     hazards.push({
-      position,
+      position: new THREE.Vector3(
+        position.x,
+        position.y || 0,
+        position.z
+      ),
       radius,
       damageType
     });
@@ -11,10 +18,10 @@ export function createHazards() {
 
   function checkPlayer(playerPosition) {
     for (const hazard of hazards) {
-      const dx = playerPosition.x - hazard.position.x;
-      const dz = playerPosition.z - hazard.position.z;
-
-      const distance = Math.sqrt(dx * dx + dz * dz);
+      const distance = new THREE.Vector2(
+        playerPosition.x - hazard.position.x,
+        playerPosition.z - hazard.position.z
+      ).length();
 
       if (distance < hazard.radius) {
         return hazard.damageType;
@@ -24,5 +31,13 @@ export function createHazards() {
     return null;
   }
 
-  return { addHazard, checkPlayer };
+  function removeHazards() {
+    hazards.length = 0;
+  }
+
+  return {
+    addHazard,
+    checkPlayer,
+    removeHazards
+  };
 }
