@@ -1,11 +1,37 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>BONES VR</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-  <h1>BONES VR</h1>
-  <p>The forest is waiting...</p>
-</body>
-</html>
+export const BONES_GAME = {
+  name: "BONES",
+  version: "0.1.0",
+
+  multiplayer: false,
+
+  controls: {
+    mobile: {
+      movement: "joystick",
+      camera: "swipe"
+    },
+
+    vr: {
+      movement: "gorilla-tag",
+      leftHand: "left-controller",
+      rightHand: "right-controller"
+    }
+  },
+
+  world: {
+    map: "dark-forest",
+    flashlight: true,
+    fog: true
+  },
+
+  player: {
+    model: "Skeleton_Rigged.glb",
+    boneHealingTime: 20000
+  },
+
+  monster: {
+    model: "Skeleton_Rigged.glb",
+    behavior: "stalker"
+  }
+};
+
+console.log("BONES game configuration loaded!");
