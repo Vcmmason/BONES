@@ -1,0 +1,76 @@
+export function setupMobileControls(camera) {
+  const joystick = document.getElementById("joystick");
+  const stick = document.getElementById("stick");
+  const lookArea = document.getElementById("lookArea");
+
+  let moveX = 0;
+  let moveY = 0;
+  let touchingJoystick = false;
+  let lookTouch = null;
+
+  joystick.addEventListener("touchstart", (event) => {
+    touchingJoystick = true;
+    event.preventDefault();
+  });
+
+  joystick.addEventListener("touchmove", (event) => {
+    if (!touchingJoystick) return;
+
+    const rect = joystick.getBoundingClientRect();
+    const touch = event.touches[0];
+
+    let x = touch.clientX - rect.left - rect.width / 2;
+    let y = touch.clientY - rect.top - rect.height / 2;
+
+    const distance = Math.sqrt(x * x + y * y);
+    const maxDistance = 40;
+
+    if (distance > maxDistance) {
+      x = x / distance * maxDistance;
+      y = y / distance * maxDistance;
+    }
+
+    moveX = x / maxDistance;
+    moveY = y / maxDistance;
+
+    stick.style.transform = `translate(${x}px, ${y}px)`;
+    event.preventDefault();
+  });
+
+  joystick.addEventListener("touchend", () => {
+    touchingJoystick = false;
+    moveX = 0;
+    moveY = 0;
+    stick.style.transform = "translate(0, 0)";
+  });
+
+  lookArea.addEventListener("touchstart", (event) => {
+    lookTouch = event.touches[0];
+  });
+
+  lookArea.addEventListener("touchmove", (event) => {
+    if (!lookTouch) return;
+
+    const touch = event.touches[0];
+
+    camera.rotation.y -= (touch.clientX - lookTouch.clientX) * 0.004;
+    camera.rotation.x -= (touch.clientY - lookTouch.clientY) * 0.004;
+
+    camera.rotation.x = Math.max(
+      -1.4,
+      Math.min(1.4, camera.rotation.x)
+    );
+
+    lookTouch = touch;
+  });
+
+  lookArea.addEventListener("touchend", () => {
+    lookTouch = null;
+  });
+
+  return {
+    getMovement() {
+      return { x: moveX, y: moveY };
+    }
+  };
+}
