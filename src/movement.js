@@ -1,27 +1,34 @@
+
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 export function createMovement() {
   const velocity = new THREE.Vector3();
+  const previousLeft = new THREE.Vector3();
+  const previousRight = new THREE.Vector3();
 
-  let previousLeft = null;
-  let previousRight = null;
+  let initialized = false;
 
   function update(leftHand, rightHand, player, delta) {
     const left = leftHand.getWorldPosition(new THREE.Vector3());
     const right = rightHand.getWorldPosition(new THREE.Vector3());
 
-    if (previousLeft && previousRight) {
-      const leftMove = left.clone().sub(previousLeft);
-      const rightMove = right.clone().sub(previousRight);
-
-      const push = leftMove.add(rightMove).multiplyScalar(-1.8);
-
-      velocity.x += push.x;
-      velocity.z += push.z;
+    if (!initialized) {
+      previousLeft.copy(left);
+      previousRight.copy(right);
+      initialized = true;
+      return;
     }
 
-    previousLeft = left.clone();
-    previousRight = right.clone();
+    const leftDelta = left.clone().sub(previousLeft);
+    const rightDelta = right.clone().sub(previousRight);
+
+    const push = leftDelta.add(rightDelta).multiplyScalar(-2.2);
+
+    velocity.x += push.x;
+    velocity.z += push.z;
+
+    previousLeft.copy(left);
+    previousRight.copy(right);
 
     velocity.y -= 9.8 * delta;
 
@@ -32,9 +39,12 @@ export function createMovement() {
       velocity.y = 0;
     }
 
-    velocity.x *= 0.97;
-    velocity.z *= 0.97;
+    velocity.x *= 0.985;
+    velocity.z *= 0.985;
   }
 
-  return { update, velocity };
+  return {
+    update,
+    velocity
+  };
 }
