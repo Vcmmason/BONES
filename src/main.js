@@ -1,101 +1,151 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import { VRButton } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
+import { createForest } from './map.js';
+import { createMonster } from './monster.js';
+import { setupMobileControls } from './mobile-controls.js';
+import { createBoneSystem } from './bones.js';
+import { createArms } from './arms.js';
+
+// SCENE
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020403);
-scene.fog = new THREE.FogExp2(0x020403, 0.035);
+scene.fog = new THREE.FogExp2(0x020403, 0.025);
 
+// CAMERA
 const camera = new THREE.PerspectiveCamera(
   75,
   window.innerWidth / window.innerHeight,
   0.1,
-  500
+  250
 );
 
 camera.position.set(0, 1.7, 5);
 
+// RENDERER
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.xr.enabled = true;
+renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
-document.body.appendChild(VRButton.createButton(renderer));
 
-const ambientLight = new THREE.HemisphereLight(0x71806c, 0x080b08, 0.25);
-scene.add(ambientLight);
+// LIGHTING
+scene.add(new THREE.HemisphereLight(0x52634e, 0x080a08, 0.3));
 
-// Player flashlight
-const flashlight = new THREE.SpotLight(0xffffff, 90, 35, Math.PI / 5, 0.5);
+// FLASHLIGHT
+const flashlight = new THREE.SpotLight(
+  0xffffff,
+  110,
+  45,
+  Math.PI / 5,
+  0.5
+);
+
 camera.add(flashlight);
 flashlight.position.set(0, 0, 0);
 flashlight.target.position.set(0, 0, -1);
 camera.add(flashlight.target);
 scene.add(camera);
 
-// Forest ground
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(200, 200),
-  new THREE.MeshStandardMaterial({ color: 0x101710 })
+// FOREST
+createForest(scene);
+
+// PLAYER MODEL
+const loader = new GLTFLoader();
+const playerModel = new THREE.Group();
+scene.add(playerModel);
+
+loader.load('./Skeleton_Rigged.glb', (gltf) => {
+  const model = gltf.scene;
+  model.scale.set(1, 1, 1);
+  playerModel.add(model);
+  console.log('Player skeleton loaded');
+});
+
+// MONSTER
+const monster = createMonster(scene);
+
+// BONE SYSTEM
+const boneSystem = createBoneSystem();
+
+// MOBILE CONTROLS
+const mobile = setupMobileControls(camera);
+
+// VR CONTROLLERS
+const leftController = renderer.xr.getController(0);
+const rightController = renderer.xr.getController(1);
+
+scene.add(leftController);
+scene.add(rightController);
+
+const arms = createArms(
+  leftController,
+  rightController,
+  scene
 );
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = 0;
-scene.add(ground);
 
-// Random forest trees
-const treeMaterial = new THREE.MeshStandardMaterial({ color: 0x101a12 });
-const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x211a12 });
+// VR BUTTON
+document.body.appendChild(VRButton.createButton(renderer));
 
-for (let i = 0; i < 180; i++) {
-  const x = (Math.random() - 0.5) * 90;
-  const z = (Math.random() - 0.5) * 90;
+// START SCREEN
+document.getElementById('startButton').addEventListener('click', () => {
+  document.getElementById('startScreen').style.display = 'none';
+});
 
-  if (Math.abs(x) < 4 && Math.abs(z) < 4) continue;
+// MOVEMENT
+let velocity = new THREE.Vector3();
+let previousTime = 0;
 
-  const height = 5 + Math.random() * 5;
+renderer.setAnimationLoop((time) => {
+  const delta = Math.min((time - previousTime) / 1000, 0.05);
+  previousTime = time;
 
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.25, 0.5, height, 7),
-    trunkMaterial
+  const inVR = renderer.xr.isPresenting;
+
+  if (!inVR) {
+    const movement = mobile.getMovement();
+
+    const forward = new THREE.Vector3(0, 0, -1)
+      .applyQuaternion(camera.quaternion);
+
+    forward.y = 0;
+    forward.normalize();
+
+    const right = new THREE.Vector3(1, 0, 0)
+      .applyQuaternion(camera.quaternion);
+
+    right.y = 0;
+    right.normalize();
+
+    velocity.addScaledVector(forward, -movement.y * 12 * delta);
+    velocity.addScaledVector(right, movement.x * 12 * delta);
+
+    camera.position.addScaledVector(velocity, delta);
+
+    velocity.multiplyScalar(0.9);
+    camera.position.y = 1.7;
+  } else {
+    arms.update();
+  }
+
+  playerModel.position.set(
+    camera.position.x,
+    0,
+    camera.position.z
   );
 
-  trunk.position.set(x, height / 2, z);
-  scene.add(trunk);
+  monster.update(camera.position, delta);
 
-  const leaves = new THREE.Mesh(
-    new THREE.ConeGeometry(2.5, height * 0.7, 7),
-    treeMaterial
-  );
-
-  leaves.position.set(x, height * 0.85, z);
-  scene.add(leaves);
-}
-
-// VR controller models for the in-game hands
-const controllers = [];
-const handMaterial = new THREE.MeshStandardMaterial({ color: 0xc9c9c9 });
-
-for (let i = 0; i < 2; i++) {
-  const controller = renderer.xr.getController(i);
-  scene.add(controller);
-
-  const hand = new THREE.Mesh(
-    new THREE.SphereGeometry(0.12, 16, 16),
-    handMaterial
-  );
-
-  controller.add(hand);
-  controllers.push(controller);
-}
-
-// Animation loop
-renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
+// RESIZE
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-console.log('BONES VR initialized');
+console.log('BONES VR engine started');
