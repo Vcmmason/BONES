@@ -1,33 +1,47 @@
-export function createAudio() {
-  const listener = new AudioListener();
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+export function createAudio(camera) {
+  const listener = new THREE.AudioListener();
+  camera.add(listener);
+
+  const audioLoader = new THREE.AudioLoader();
+
   const sounds = {};
 
-  function loadSound(name, url, volume = 1, loop = false) {
-    const sound = new Audio(listener);
+  function loadSound(name, path, volume = 1, loop = false) {
+    const sound = new THREE.Audio(listener);
 
-    const loader = new AudioLoader();
-
-    loader.load(url, (buffer) => {
+    audioLoader.load(path, (buffer) => {
       sound.setBuffer(buffer);
       sound.setVolume(volume);
       sound.setLoop(loop);
+      sounds[name] = sound;
+    }, undefined, (error) => {
+      console.error('Audio failed to load:', path, error);
     });
 
-    sounds[name] = sound;
     return sound;
   }
 
   function play(name) {
-    if (sounds[name]?.buffer) {
-      sounds[name].play();
+    const sound = sounds[name];
+    if (sound && sound.buffer && !sound.isPlaying) {
+      sound.play();
     }
   }
 
   function stop(name) {
-    if (sounds[name]?.isPlaying) {
-      sounds[name].stop();
+    const sound = sounds[name];
+    if (sound && sound.isPlaying) {
+      sound.stop();
     }
   }
 
-  return { loadSound, play, stop };
+  return {
+    loadSound,
+    play,
+    stop,
+    sounds
+  };
 }
