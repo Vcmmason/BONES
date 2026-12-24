@@ -14,18 +14,14 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020403);
 scene.fog = new THREE.FogExp2(0x020403, 0.025);
 
-const camera = new THREE.PerspectiveCamera(
-  75,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  250
-);
-
 const playerRig = new THREE.Group();
-playerRig.position.set(0, 0, 5);
-playerRig.add(camera);
-camera.position.set(0, 1.7, 0);
 scene.add(playerRig);
+
+const camera = new THREE.PerspectiveCamera(
+  75, window.innerWidth / window.innerHeight, 0.1, 250
+);
+camera.position.set(0, 1.7, 5);
+playerRig.add(camera);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -36,16 +32,8 @@ document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0x52634e, 0x080a08, 0.3));
 
-const flashlight = new THREE.SpotLight(
-  0xffffff,
-  110,
-  45,
-  Math.PI / 5,
-  0.5
-);
-
+const flashlight = new THREE.SpotLight(0xffffff, 110, 45, Math.PI / 5, 0.5);
 camera.add(flashlight);
-flashlight.position.set(0, 0, 0);
 flashlight.target.position.set(0, 0, -1);
 camera.add(flashlight.target);
 
@@ -56,12 +44,8 @@ const playerModel = new THREE.Group();
 scene.add(playerModel);
 
 loader.load('./Skeleton_Rigged.glb', (gltf) => {
-  const model = gltf.scene;
-  model.scale.set(1, 1, 1);
-  playerModel.add(model);
+  playerModel.add(gltf.scene);
   console.log('Player skeleton loaded');
-}, undefined, (error) => {
-  console.error('Player skeleton failed to load:', error);
 });
 
 const monster = createMonster(scene);
@@ -70,15 +54,9 @@ const mobile = setupMobileControls(camera);
 
 const leftController = renderer.xr.getController(0);
 const rightController = renderer.xr.getController(1);
-
 scene.add(leftController, rightController);
 
-const arms = createArms(
-  leftController,
-  rightController,
-  scene
-);
-
+const arms = createArms(leftController, rightController, scene);
 const vrMovement = createMovement();
 
 document.body.appendChild(VRButton.createButton(renderer));
@@ -99,13 +77,11 @@ renderer.setAnimationLoop((time) => {
 
     const forward = new THREE.Vector3(0, 0, -1)
       .applyQuaternion(camera.quaternion);
-
     forward.y = 0;
     forward.normalize();
 
     const right = new THREE.Vector3(1, 0, 0)
       .applyQuaternion(camera.quaternion);
-
     right.y = 0;
     right.normalize();
 
@@ -114,18 +90,9 @@ renderer.setAnimationLoop((time) => {
 
     playerRig.position.addScaledVector(mobileVelocity, delta);
     mobileVelocity.multiplyScalar(0.9);
-
-    playerRig.position.y = 0;
-    camera.position.y = 1.7;
   } else {
     arms.update();
-
-    vrMovement.update(
-      arms.leftHand,
-      arms.rightHand,
-      playerRig,
-      delta
-    );
+    vrMovement.update(arms.leftHand, arms.rightHand, playerRig, delta);
   }
 
   playerModel.position.set(
@@ -135,7 +102,6 @@ renderer.setAnimationLoop((time) => {
   );
 
   monster.update(playerRig.position, delta);
-
   renderer.render(scene, camera);
 });
 
@@ -145,4 +111,4 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-console.log('BONES VR engine started');
+console.log('BONES engine initialized');
