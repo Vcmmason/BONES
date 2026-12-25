@@ -3,39 +3,53 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
 export function createMonster(scene) {
-  const loader = new GLTFLoader();
   const monster = new THREE.Group();
-
   monster.position.set(15, 0, -20);
   scene.add(monster);
 
-  let modelLoaded = false;
-  let wanderTimer = 0;
-  let wanderDirection = new THREE.Vector3();
+  const loader = new GLTFLoader();
+  let loaded = false;
 
-  loader.load('./Skeleton_Rigged.glb', (gltf) => {
+  loader.load('./Skeleton_Rigged.glb', gltf => {
     const model = gltf.scene;
     model.scale.set(1, 1, 1);
     monster.add(model);
-    modelLoaded = true;
-    console.log('Monster skeleton loaded');
-  }, undefined, (error) => {
-    console.error('Monster failed to load:', error);
+    loaded = true;
+    console.log('Monster loaded');
+  }, undefined, error => {
+    console.error('Monster loading failed:', error);
   });
 
-  function update(playerPosition, delta) {
-    const direction = new THREE.Vector3()
-      .subVectors(playerPosition, monster.position);
+  const direction = new THREE.Vector3();
+  const wanderDirection = new THREE.Vector3();
 
+  let state = 'wandering';
+  let wanderTimer = 0;
+  let lostTimer = 0;
+
+  function update(playerPosition, delta) {
+    direction.subVectors(playerPosition, monster.position);
     direction.y = 0;
 
     const distance = direction.length();
 
-    if (distance < 35 && distance > 1.5) {
-      direction.normalize();
-      monster.position.addScaledVector(direction, delta * 1.8);
-      monster.rotation.y = Math.atan2(direction.x, direction.z);
-    } else if (distance >= 35) {
+    if (distance < 35) {
+      state = 'chasing';
+      lostTimer = 0;
+    } else {
+      lostTimer += delta;
+
+      if (lostTimer > 4) {
+        state = 'wandering';
+      }
+    }
+
+    if (state === 'chasing') {
+      if (distance > 1.5) {
+        direction.normalize();
+        monster.position.addScaledVector(direction, delta * 1.8);
+      }
+    } else {
       wanderTimer -= delta;
 
       if (wanderTimer <= 0) {
@@ -53,16 +67,18 @@ export function createMonster(scene) {
         delta * 0.5
       );
 
-      monster.rotation.y = Math.atan2(
-        wanderDirection.x,
-        wanderDirection.z
-      );
+      direction.copy(wanderDirection);
+    }
+
+    if (direction.lengthSq() > 0.001) {
+      monster.rotation.y = Math.atan2(direction.x, direction.z);
     }
   }
 
   return {
     monster,
     update,
-    isLoaded: () => modelLoaded
+    getState: () => state,
+    isLoaded: () => loaded
   };
 }
