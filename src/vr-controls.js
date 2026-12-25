@@ -24,34 +24,65 @@ export function setupVRControls(renderer, scene) {
     left: {
       controller: leftController,
       grip: leftGrip,
-      connected: false
+      connected: false,
+      buttons: [],
+      axes: []
     },
     right: {
       controller: rightController,
       grip: rightGrip,
-      connected: false
+      connected: false,
+      buttons: [],
+      axes: []
     }
   };
 
-  function connectHand(hand) {
-    controllerState[hand].connected = true;
+  function setupController(hand, controller) {
+    controller.addEventListener('connected', event => {
+      controllerState[hand].connected = true;
+      controllerState[hand].inputSource = event.data;
+    });
+
+    controller.addEventListener('disconnected', () => {
+      controllerState[hand].connected = false;
+      controllerState[hand].inputSource = null;
+      controllerState[hand].buttons = [];
+      controllerState[hand].axes = [];
+    });
   }
 
-  function disconnectHand(hand) {
-    controllerState[hand].connected = false;
+  setupController('left', leftController);
+  setupController('right', rightController);
+
+  function update() {
+    for (const hand of ['left', 'right']) {
+      const state = controllerState[hand];
+
+      const session = renderer.xr.getSession();
+      if (!session || !state.connected) continue;
+
+      const source = state.inputSource;
+
+      if (!source || !source.gamepad) continue;
+
+      state.buttons = source.gamepad.buttons.map(
+        button => ({
+          pressed: button.pressed,
+          touched: button.touched,
+          value: button.value
+        })
+      );
+
+      state.axes = [...source.gamepad.axes];
+    }
   }
-
-  leftController.addEventListener('connected', () => connectHand('left'));
-  rightController.addEventListener('connected', () => connectHand('right'));
-
-  leftController.addEventListener('disconnected', () => disconnectHand('left'));
-  rightController.addEventListener('disconnected', () => disconnectHand('right'));
 
   return {
     leftController,
     rightController,
     leftGrip,
     rightGrip,
-    controllerState
+    controllerState,
+    update
   };
 }
