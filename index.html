@@ -1,37 +1,19 @@
-export const BONES_GAME = {
-  name: "BONES",
-  version: "0.1.0",
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#080d0b">
+  <title>BONES</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="joystick">
+    <div id="stick"></div>
+  </div>
 
-  multiplayer: false,
+  <div id="lookArea"></div>
 
-  controls: {
-    mobile: {
-      movement: "joystick",
-      camera: "swipe"
-    },
-
-    vr: {
-      movement: "gorilla-tag",
-      leftHand: "left-controller",
-      rightHand: "right-controller"
-    }
-  },
-
-  world: {
-    map: "dark-forest",
-    flashlight: true,
-    fog: true
-  },
-
-  player: {
-    model: "Skeleton_Rigged.glb",
-    boneHealingTime: 20000
-  },
-
-  monster: {
-    model: "Skeleton_Rigged.glb",
-    behavior: "stalker"
-  }
-};
-
-console.log("BONES game configuration loaded!");
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
