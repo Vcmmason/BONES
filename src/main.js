@@ -1,3 +1,4 @@
+
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import { VRButton } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/webxr/VRButton.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
@@ -32,116 +33,93 @@ camera.position.set(0, 1.7, 0);
 playerRig.add(camera);
 
 // LIGHTING
-const ambientLight = new THREE.HemisphereLight(
-  0x647060,
-  0x101510,
-  0.35
-);
-scene.add(ambientLight);
+scene.add(new THREE.HemisphereLight(0x647060, 0x101510, 0.35));
 
 // FLASHLIGHT
 const flashlight = new THREE.SpotLight(
-  0xfff1cf,
-  35,
-  35,
-  Math.PI / 5,
-  0.45,
-  1
+  0xfff1cf, 35, 35, Math.PI / 5, 0.45, 1
 );
-
 flashlight.position.set(0, 0, 0);
 flashlight.target.position.set(0, 0, -1);
-
 camera.add(flashlight);
 camera.add(flashlight.target);
 
 // RENDERER
-const renderer = new THREE.WebGLRenderer({
-  antialias: true
-});
-
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.xr.enabled = true;
 renderer.shadowMap.enabled = true;
-
 document.body.appendChild(renderer.domElement);
 
-// FOREST
+// WORLD
 createForest(scene);
 
 // PLAYER MODEL
 const loader = new GLTFLoader();
-let playerModel = null;
-
 loader.load(
   './Skeleton_Rigged.glb',
   (gltf) => {
-    playerModel = gltf.scene;
+    const playerModel = gltf.scene;
     playerModel.scale.setScalar(1);
     playerRig.add(playerModel);
+    console.log('Player model loaded');
   },
   undefined,
-  (error) => {
-    console.error('Player model failed to load:', error);
-  }
+  (error) => console.error('Player model failed:', error)
 );
 
 // MONSTER
 const monster = createMonster(scene);
 
-// BONES
+// BONE SYSTEM
 const boneSystem = createBoneSystem();
 
 // MOBILE CONTROLS
 const mobile = setupMobileControls(camera);
 
-// VR CONTROLLERS
+// VR CONTROLS
 const vrControls = setupVRControls(renderer, scene);
 
-const leftController = vrControls.leftController;
-const rightController = vrControls.rightController;
-
-// VR HANDS
+// VR ARMS
 const arms = createArms(
-  leftController,
-  rightController,
-  scene
+  vrControls.leftController,
+  vrControls.rightController,
+  scene,
+  playerRig
 );
 
 // VR MOVEMENT
 const vrMovement = createMovement();
 
 // VR BUTTON
-const vrButton = VRButton.createButton(renderer);
-document.body.appendChild(vrButton);
+document.body.appendChild(VRButton.createButton(renderer));
 
 // START SCREEN
 const startScreen = document.createElement('div');
 
+startScreen.style.cssText = `
+  position:fixed;
+  inset:0;
+  background:#050807;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  color:white;
+  font-family:Arial,sans-serif;
+  z-index:30;
+`;
+
 startScreen.innerHTML = `
-  <div style="
-    position: fixed;
-    inset: 0;
-    background: #050807;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-family: Arial, sans-serif;
-    z-index: 5;
-  ">
-    <h1 style="font-size: 52px; letter-spacing: 8px;">BONES</h1>
-    <p>THE FOREST IS NOT EMPTY</p>
-    <button id="startGame" style="
-      padding: 16px 45px;
-      font-size: 18px;
-      background: #d8d8d8;
-      border: none;
-      cursor: pointer;
-    ">ENTER THE FOREST</button>
-  </div>
+  <h1 style="font-size:52px;letter-spacing:8px">BONES</h1>
+  <p>THE FOREST IS NOT EMPTY</p>
+  <button id="startGame" style="
+    padding:16px 45px;
+    font-size:18px;
+    background:#d8d8d8;
+    border:none;
+  ">ENTER THE FOREST</button>
 `;
 
 document.body.appendChild(startScreen);
@@ -153,10 +131,11 @@ document.getElementById('startGame').addEventListener('click', () => {
 // ANIMATION
 const clock = new THREE.Clock();
 
-function animate() {
+renderer.setAnimationLoop(() => {
   const delta = Math.min(clock.getDelta(), 0.05);
 
   if (renderer.xr.isPresenting) {
+    vrControls.update();
     arms.update();
 
     vrMovement.update(
@@ -180,35 +159,22 @@ function animate() {
     forward.normalize();
     right.normalize();
 
-    playerRig.position.addScaledVector(
-      forward,
-      movement.y * 3 * delta
-    );
-
-    playerRig.position.addScaledVector(
-      right,
-      movement.x * 3 * delta
-    );
+    playerRig.position.addScaledVector(forward, movement.y * 3 * delta);
+    playerRig.position.addScaledVector(right, movement.x * 3 * delta);
   }
 
-  if (monster && typeof monster.update === 'function') {
+  if (monster?.update) {
     monster.update(playerRig.position, delta);
   }
 
   renderer.render(scene, camera);
-}
-
-renderer.setAnimationLoop(animate);
+});
 
 // RESIZE
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
 console.log('BONES initialized');
