@@ -1,7 +1,8 @@
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 export function createForest(scene) {
+  const obstacles = [];
+
   const groundGeometry = new THREE.PlaneGeometry(180, 180, 40, 40);
   groundGeometry.rotateX(-Math.PI / 2);
 
@@ -11,11 +12,11 @@ export function createForest(scene) {
     const x = positions.getX(i);
     const z = positions.getZ(i);
 
-    const height =
+    positions.setY(
+      i,
       Math.sin(x * 0.08) * 0.25 +
-      Math.cos(z * 0.07) * 0.2;
-
-    positions.setY(i, height);
+      Math.cos(z * 0.07) * 0.2
+    );
   }
 
   groundGeometry.computeVertexNormals();
@@ -55,7 +56,9 @@ export function createForest(scene) {
 
     trunk.position.set(x, height / 2, z);
     trunk.castShadow = true;
+    trunk.receiveShadow = true;
     scene.add(trunk);
+    obstacles.push(trunk);
 
     const leaves = new THREE.Mesh(
       new THREE.ConeGeometry(2 + Math.random(), height * 0.55, 7),
@@ -86,7 +89,9 @@ export function createForest(scene) {
 
     rock.rotation.set(Math.random(), Math.random(), Math.random());
     rock.scale.y = 0.5;
+    rock.updateMatrix();
     scene.add(rock);
+    obstacles.push(rock);
   }
 
   const cabin = new THREE.Group();
@@ -111,5 +116,9 @@ export function createForest(scene) {
   cabin.position.set(-15, 0, -20);
   scene.add(cabin);
 
-  return { ground, cabin };
+  return {
+    ground,
+    cabin,
+    obstacles
+  };
 }
