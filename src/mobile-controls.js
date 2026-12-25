@@ -1,13 +1,20 @@
-
 export function setupMobileControls(camera) {
   const joystick = document.getElementById('joystick');
   const stick = document.getElementById('stick');
   const lookArea = document.getElementById('lookArea');
 
+  if (!joystick || !stick || !lookArea) {
+    console.error('BONES: Mobile control elements are missing.');
+    return {
+      getMovement: () => ({ x: 0, y: 0 })
+    };
+  }
+
   let moveX = 0;
   let moveY = 0;
   let joystickTouch = null;
   let lookTouch = null;
+
   let yaw = 0;
   let pitch = 0;
 
@@ -15,7 +22,7 @@ export function setupMobileControls(camera) {
     moveX = 0;
     moveY = 0;
     joystickTouch = null;
-    stick.style.transform = 'translate(0, 0)';
+    stick.style.transform = 'translate(0px, 0px)';
   }
 
   function updateJoystick(event) {
@@ -36,12 +43,12 @@ export function setupMobileControls(camera) {
     const distance = Math.hypot(x, y);
 
     if (distance > limit) {
-      x = x / distance * limit;
-      y = y / distance * limit;
+      x = (x / distance) * limit;
+      y = (y / distance) * limit;
     }
 
     moveX = x / limit;
-    moveY = y / limit;
+    moveY = -y / limit;
 
     stick.style.transform = `translate(${x}px, ${y}px)`;
   }
@@ -60,15 +67,16 @@ export function setupMobileControls(camera) {
     updateJoystick(event);
   }, { passive: false });
 
-  joystick.addEventListener('touchend', event => {
+  function endJoystick(event) {
     for (const touch of event.changedTouches) {
       if (touch.identifier === joystickTouch) {
         resetJoystick();
       }
     }
-  });
+  }
 
-  joystick.addEventListener('touchcancel', resetJoystick);
+  joystick.addEventListener('touchend', endJoystick);
+  joystick.addEventListener('touchcancel', endJoystick);
 
   lookArea.addEventListener('touchstart', event => {
     event.preventDefault();
@@ -119,7 +127,10 @@ export function setupMobileControls(camera) {
 
   return {
     getMovement() {
-      return { x: moveX, y: moveY };
+      return {
+        x: moveX,
+        y: moveY
+      };
     }
   };
 }
