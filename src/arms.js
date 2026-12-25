@@ -4,8 +4,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 export function createArms(leftController, rightController, scene) {
   const material = new THREE.MeshStandardMaterial({
     color: 0xb8b8b8,
-    roughness: 0.8
+    roughness: 0.85
   });
+
+  const up = new THREE.Vector3(0, 1, 0);
 
   function createArm() {
     const mesh = new THREE.Mesh(
@@ -30,11 +32,8 @@ export function createArms(leftController, rightController, scene) {
   const leftHand = createHand();
   const rightHand = createHand();
 
-  const shoulderLeft = new THREE.Vector3(-0.22, 1.4, 0);
-  const shoulderRight = new THREE.Vector3(0.22, 1.4, 0);
-
-  const direction = new THREE.Vector3();
-  const midpoint = new THREE.Vector3();
+  const shoulderLeft = new THREE.Vector3(-0.22, 1.4, -0.05);
+  const shoulderRight = new THREE.Vector3(0.22, 1.4, -0.05);
 
   function updateArm(controller, arm, hand, shoulder) {
     const handPosition = new THREE.Vector3();
@@ -46,20 +45,16 @@ export function createArms(leftController, rightController, scene) {
     hand.position.copy(handPosition);
     hand.quaternion.copy(handRotation);
 
-    const start = shoulder.clone();
-    const end = handPosition.clone();
-
-    direction.subVectors(end, start);
+    const shoulderWorld = shoulder.clone();
+    const direction = handPosition.clone().sub(shoulderWorld);
     const length = direction.length();
 
-    midpoint.copy(start).add(end).multiplyScalar(0.5);
-
-    arm.position.copy(midpoint);
+    arm.position.copy(shoulderWorld).add(handPosition).multiplyScalar(0.5);
     arm.scale.y = Math.max(length, 0.01);
-    arm.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      direction.normalize()
-    );
+
+    if (length > 0.001) {
+      arm.quaternion.setFromUnitVectors(up, direction.normalize());
+    }
   }
 
   function update() {
