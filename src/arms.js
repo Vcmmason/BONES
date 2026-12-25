@@ -1,7 +1,6 @@
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-export function createArms(leftController, rightController, scene) {
+export function createArms(leftController, rightController, scene, playerRig) {
   const material = new THREE.MeshStandardMaterial({
     color: 0xb8b8b8,
     roughness: 0.85
@@ -10,12 +9,12 @@ export function createArms(leftController, rightController, scene) {
   const up = new THREE.Vector3(0, 1, 0);
 
   function createArm() {
-    const mesh = new THREE.Mesh(
+    const arm = new THREE.Mesh(
       new THREE.CylinderGeometry(0.075, 0.09, 1, 12),
       material
     );
-    scene.add(mesh);
-    return mesh;
+    scene.add(arm);
+    return arm;
   }
 
   function createHand() {
@@ -32,10 +31,10 @@ export function createArms(leftController, rightController, scene) {
   const leftHand = createHand();
   const rightHand = createHand();
 
-  const shoulderLeft = new THREE.Vector3(-0.22, 1.4, -0.05);
-  const shoulderRight = new THREE.Vector3(0.22, 1.4, -0.05);
+  const leftShoulder = new THREE.Vector3(-0.22, 1.4, 0);
+  const rightShoulder = new THREE.Vector3(0.22, 1.4, 0);
 
-  function updateArm(controller, arm, hand, shoulder) {
+  function updateArm(controller, arm, hand, shoulderOffset) {
     const handPosition = new THREE.Vector3();
     const handRotation = new THREE.Quaternion();
 
@@ -45,7 +44,10 @@ export function createArms(leftController, rightController, scene) {
     hand.position.copy(handPosition);
     hand.quaternion.copy(handRotation);
 
-    const shoulderWorld = shoulder.clone();
+    const shoulderWorld = playerRig.localToWorld(
+      shoulderOffset.clone()
+    );
+
     const direction = handPosition.clone().sub(shoulderWorld);
     const length = direction.length();
 
@@ -58,8 +60,8 @@ export function createArms(leftController, rightController, scene) {
   }
 
   function update() {
-    updateArm(leftController, leftArm, leftHand, shoulderLeft);
-    updateArm(rightController, rightArm, rightHand, shoulderRight);
+    updateArm(leftController, leftArm, leftHand, leftShoulder);
+    updateArm(rightController, rightArm, rightHand, rightShoulder);
   }
 
   return {
