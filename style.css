@@ -1,27 +1,36 @@
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
+html,
 body {
+  width: 100%;
+  height: 100%;
   margin: 0;
   overflow: hidden;
   background: #020403;
   color: white;
   font-family: Arial, sans-serif;
+  touch-action: none;
 }
 
 canvas {
   display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
 }
 
 #mobileControls {
   position: fixed;
   inset: 0;
   pointer-events: none;
+  z-index: 4;
 }
 
 #joystick {
-  position: absolute;
+  position: fixed;
   left: 35px;
   bottom: 40px;
   width: 130px;
@@ -30,6 +39,8 @@ canvas {
   background: #ffffff22;
   border: 2px solid #ffffff55;
   pointer-events: auto;
+  touch-action: none;
+  z-index: 5;
 }
 
 #stick {
@@ -40,15 +51,18 @@ canvas {
   height: 46px;
   border-radius: 50%;
   background: #ccccccaa;
+  pointer-events: none;
 }
 
 #lookArea {
-  position: absolute;
+  position: fixed;
   right: 0;
   top: 0;
   width: 65%;
   height: 100%;
   pointer-events: auto;
+  touch-action: none;
+  z-index: 3;
 }
 
 #startScreen {
@@ -68,4 +82,24 @@ canvas {
   color: white;
   border: 1px solid #71806e;
   font-size: 20px;
+  cursor: pointer;
+}
+
+#VRButton {
+  position: fixed !important;
+  bottom: 20px !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  z-index: 20 !important;
+}
+
+@media (max-width: 600px) {
+  #joystick {
+    left: 22px;
+    bottom: 25px;
+  }
+}
+
+body:has(#VRButton) {
+  overscroll-behavior: none;
 }
