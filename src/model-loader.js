@@ -1,23 +1,37 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
-export function loadSkeleton(scene, position = new THREE.Vector3()) {
-  const loader = new GLTFLoader();
+const loader = new GLTFLoader();
 
-  loader.load(
-    './Skeleton_Rigged.glb',
-    (gltf) => {
-      const skeleton = gltf.scene;
-      skeleton.position.copy(position);
-      skeleton.scale.set(1, 1, 1);
-      scene.add(skeleton);
+export function loadModel(path) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      path,
+      (gltf) => {
+        console.log('Model loaded:', path);
+        resolve(gltf.scene);
+      },
+      undefined,
+      (error) => {
+        console.error('Model loading failed:', path, error);
+        reject(error);
+      }
+    );
+  });
+}
 
-      console.log('BONES skeleton loaded!');
-    },
-    undefined,
-    (error) => {
-      console.error('Skeleton loading failed:', error);
-    }
-  );
+export function loadModelWithAnimations(path) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      path,
+      (gltf) => {
+        resolve({
+          model: gltf.scene,
+          animations: gltf.animations
+        });
+      },
+      undefined,
+      reject
+    );
+  });
 }
