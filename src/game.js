@@ -1,37 +1,44 @@
-export const BONES_GAME = {
-  name: "BONES",
-  version: "0.1.0",
 
-  multiplayer: false,
-
-  controls: {
-    mobile: {
-      movement: "joystick",
-      camera: "swipe"
-    },
-
-    vr: {
-      movement: "gorilla-tag",
-      leftHand: "left-controller",
-      rightHand: "right-controller"
-    }
-  },
-
-  world: {
-    map: "dark-forest",
-    flashlight: true,
-    fog: true
-  },
+export const GAME_CONFIG = {
+  name: 'BONES',
+  version: '0.1.0',
 
   player: {
-    model: "Skeleton_Rigged.glb",
-    boneHealingTime: 20000
+    model: './Skeleton_Rigged.glb',
+    height: 1.7,
+    walkSpeed: 12,
+    gravity: 9.8
   },
 
   monster: {
-    model: "Skeleton_Rigged.glb",
-    behavior: "stalker"
+    model: './Skeleton_Rigged.glb',
+    detectionDistance: 35,
+    chaseSpeed: 1.8,
+    wanderSpeed: 0.5
+  },
+
+  world: {
+    size: 180,
+    fogColor: 0x020403,
+    fogDensity: 0.025,
+    trees: 250
+  },
+
+  flashlight: {
+    intensity: 110,
+    distance: 45,
+    angle: Math.PI / 5
+  },
+
+  bones: {
+    healingTime: 20000
+  },
+
+  controls: {
+    mobile: true,
+    virtualReality: true,
+    multiplayer: false
   }
 };
 
-console.log("BONES game configuration loaded!");
+export default GAME_CONFIG;
